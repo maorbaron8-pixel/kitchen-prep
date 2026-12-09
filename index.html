@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- index.html — השלד של המסכים. מה יש איפה, בלי עיצוב ובלי חישוב -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <!-- מותאם לרוחב של טלפון -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>הכנות למחר</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- באנר הזמנה: מוסתר (hidden). app.js מציג אותו רק בשלישי ובשישי -->
+  <div id="order-banner" class="banner" hidden>📦 היום הזמנת גבינות וביצים</div>
+
+  <!-- מסך 1: ספירה -->
+  <section id="count-screen">
+    <h1 id="count-title">מה נשאר?</h1>
+    <!-- כאן app.js יכניס שורה לכל הכנה -->
+    <div id="count-list"></div>
+    <button id="make-list-btn" class="big-btn">צור רשימה למחר</button>
+  </section>
+
+  <!-- מסך 2: רשימה למחר. מוסתר עד שלוחצים על הכפתור -->
+  <section id="list-screen" hidden>
+    <h1 id="list-title">הכנות למחר</h1>
+    <!-- כאן app.js יכניס את הרשימה: הכנות, משימות קבועות, ניקיון -->
+    <div id="prep-list"></div>
+    <button id="share-btn" class="big-btn">שתף בוואטסאפ</button>
+    <button id="back-btn" class="big-btn secondary">חזרה לספירה</button>
+  </section>
+
+  <!-- הסדר חשוב: קודם הנתונים, אחר כך הקוד שמשתמש בהם -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
