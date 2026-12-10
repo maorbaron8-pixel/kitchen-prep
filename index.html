@@ -1,34 +1,152 @@
 <!DOCTYPE html>
-<!-- index.html — השלד של המסכים. מה יש איפה, בלי עיצוב ובלי חישוב -->
-<html lang="he" dir="rtl">
+<!-- index.html — השלד: מסך פתיחה, כותרת עם ברכה, 4 מסכים וסרגל לשוניות למטה -->
+<html lang="he" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <!-- מותאם לרוחב של טלפון -->
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>הכנות למחר</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FBF8F1">
+  <title>פת · הכנות</title>
+  <link rel="preload" href="fonts/secular-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <!-- מצב כהה/בהיר נקבע לפני שהדף מצויר, כדי שלא יהבהב -->
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';</script>
 </head>
 <body>
 
-  <!-- באנר הזמנה: מוסתר (hidden). app.js מציג אותו רק בשלישי ובשישי -->
-  <div id="order-banner" class="banner" hidden>📦 היום הזמנת גבינות וביצים</div>
+  <!-- אייקונים: מצוירים פעם אחת כאן, ומשתמשים בהם בכל מקום עם <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-count" viewBox="0 0 24 24"><path d="M8 3.5h8M6.5 7h11v11.5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z M9.5 11.5h5M9.5 15h3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M3.5 6l1.6 1.6L8 4.8M3.5 12l1.6 1.6L8 10.8M3.5 18l1.6 1.6L8 16.8M11.5 6.2h9M11.5 12.2h9M11.5 18.2h9"/></symbol>
+      <symbol id="i-dash" viewBox="0 0 24 24"><path d="M3 20.5h18M6 20.5v-7M11 20.5V5M16 20.5v-10M21 8l-3-3-3 3"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.3-4.4a8.5 8.5 0 1 1 15.7-4.6z"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8.5l-9 5-9-5zM3 8l9 5 9-5M12 13v8.5"/></symbol>
+    </defs>
+  </svg>
 
-  <!-- מסך 1: ספירה -->
-  <section id="count-screen">
-    <h1 id="count-title">מה נשאר?</h1>
-    <!-- כאן app.js יכניס שורה לכל הכנה -->
-    <div id="count-list"></div>
-    <button id="make-list-btn" class="big-btn">צור רשימה למחר</button>
-  </section>
+  <!-- מסך פתיחה: מופיע רק בפעם הראשונה, כשעוד אין שם -->
+  <div id="welcome" class="welcome" hidden>
+    <div class="welcome-card">
+      <p class="wordmark wordmark-big">פת <span aria-hidden="true">·</span> הכנות</p>
+      <h1 class="welcome-title">שלום! איך קוראים לך?</h1>
+      <p class="welcome-sub">ככה נדע למי להגיד בוקר טוב ☕</p>
+      <form id="welcome-form" class="name-form">
+        <label for="welcome-name" class="sr-only">השם שלך</label>
+        <input id="welcome-name" class="text-input" autocomplete="given-name" maxlength="20" placeholder="השם שלך" required>
+        <button class="btn btn-primary" type="submit">יאללה, מתחילים</button>
+      </form>
+    </div>
+  </div>
 
-  <!-- מסך 2: רשימה למחר. מוסתר עד שלוחצים על הכפתור -->
-  <section id="list-screen" hidden>
-    <h1 id="list-title">הכנות למחר</h1>
-    <!-- כאן app.js יכניס את הרשימה: הכנות, משימות קבועות, ניקיון -->
-    <div id="prep-list"></div>
-    <button id="share-btn" class="big-btn">שתף בוואטסאפ</button>
-    <button id="back-btn" class="big-btn secondary">חזרה לספירה</button>
-  </section>
+  <!-- כותרת: ברכה, תאריך, באנר הזמנה -->
+  <header class="top">
+    <span class="accent accent-heart" aria-hidden="true">♥</span>
+    <span class="accent accent-spark" aria-hidden="true">✦</span>
+    <span class="accent accent-spark2" aria-hidden="true">✦</span>
+    <div class="top-row">
+      <span class="wordmark">פת · הכנות</span>
+      <span id="today-date" class="chip"></span>
+    </div>
+    <h1 id="greeting" class="greeting">בוקר טוב</h1>
+    <p id="subline" class="subline"></p>
+    <div id="order-banner" class="banner" role="status" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+      <span>היום הזמנת גבינות וביצים</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- מסך 1: ספירה -->
+    <section id="screen-count" class="screen" aria-labelledby="t-count">
+      <h2 id="t-count" class="screen-title">מה נשאר במקרר?</h2>
+      <p class="hint">כל לחיצה על + או − = חצי ליטר (בביצים: 10)</p>
+      <div id="count-list" class="cards"></div>
+      <button id="to-list-btn" class="btn btn-primary sticky-cta" type="button">
+        סיימתי לספור, לרשימה
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+    </section>
+
+    <!-- מסך 2: רשימה למחר -->
+    <section id="screen-list" class="screen" aria-labelledby="list-title" hidden>
+      <h2 id="list-title" class="screen-title">רשימה למחר</h2>
+      <div class="progress">
+        <p id="progress-text" class="progress-text"></p>
+        <div class="progress-track" role="progressbar" id="progress-bar-wrap" aria-valuemin="0">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+      <div id="prep-list"></div>
+      <button id="share-btn" class="btn btn-primary" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>
+        שתף בוואטסאפ
+      </button>
+    </section>
+
+    <!-- מסך 3: דאשבורד (נבנה בחלק הבא) -->
+    <section id="screen-dash" class="screen" aria-labelledby="t-dash" hidden>
+      <h2 id="t-dash" class="screen-title">דאשבורד</h2>
+      <div class="card empty">
+        <p class="empty-emoji" aria-hidden="true">📊</p>
+        <p class="empty-title">בקרוב כאן</p>
+        <p class="empty-text">היסטוריה של 14 יום, תובנות על היעדים, ויומן של כל שינוי.</p>
+      </div>
+    </section>
+
+    <!-- מסך 4: הגדרות -->
+    <section id="screen-settings" class="screen" aria-labelledby="t-settings" hidden>
+      <h2 id="t-settings" class="screen-title">הגדרות</h2>
+
+      <div class="card setting">
+        <h3 class="setting-title">השם שלך</h3>
+        <form id="name-form" class="name-form row">
+          <label for="settings-name" class="sr-only">השם שלך</label>
+          <input id="settings-name" class="text-input" maxlength="20" required>
+          <button class="btn btn-secondary" type="submit">שמור</button>
+        </form>
+      </div>
+
+      <div class="card setting">
+        <h3 class="setting-title">תצוגה</h3>
+        <div class="segmented" role="radiogroup" aria-label="מצב תצוגה">
+          <button type="button" role="radio" data-theme-choice="light">☀️ בהיר</button>
+          <button type="button" role="radio" data-theme-choice="dark">🌙 כהה</button>
+        </div>
+      </div>
+
+      <div class="card empty">
+        <p class="empty-emoji" aria-hidden="true">🥣</p>
+        <p class="empty-title">עריכת הכנות ויעדים</p>
+        <p class="empty-text">בקרוב: להוסיף, למחוק ולשנות יעדים, בלי לגעת בקוד.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- סרגל לשוניות למטה, איפה שהאגודל מגיע -->
+  <nav class="tabbar" aria-label="ניווט ראשי">
+    <button class="tab" type="button" data-screen="count" aria-current="page">
+      <svg class="icon" aria-hidden="true"><use href="#i-count"/></svg><span>ספירה</span>
+    </button>
+    <button class="tab" type="button" data-screen="list">
+      <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>רשימה</span>
+    </button>
+    <button class="tab" type="button" data-screen="dash">
+      <svg class="icon" aria-hidden="true"><use href="#i-dash"/></svg><span>דאשבורד</span>
+    </button>
+    <button class="tab" type="button" data-screen="settings">
+      <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>הגדרות</span>
+    </button>
+  </nav>
+
+  <!-- הודעה קופצת קטנה (למשל "כל הכבוד!") וקונפטי -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
 
   <!-- הסדר חשוב: קודם הנתונים, אחר כך הקוד שמשתמש בהם -->
   <script src="data.js"></script>

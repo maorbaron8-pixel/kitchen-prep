@@ -1,18 +1,21 @@
-// app.js — הסו-שף: קורא את דף הפאר (data.js) ואת הספירה, ומוציא רשימה למחר
+// app.js — הסו-שף: קורא את דף הפאר (data.js) ואת הספירה, ומוציא רשימה למחר.
+// חלק 2 הוסיף: שם וברכה, לשוניות עם מעברים מונפשים, רטט, פס התקדמות וחגיגה.
 
 const DEFAULT_STEP = 0.5; // לחיצה על + / − = חצי ליטר, אלא אם בהכנה כתוב step אחר
 
 // ---------- 1. איזה יום היום ומחר ----------
 const now = new Date();
 const today = now.getDay();
-// לבדיקה: index.html?day=1 מעמיד פנים שמחר יום שני
+// לבדיקה: ?day=1 מעמיד פנים שמחר יום שני
 const forcedDay = new URLSearchParams(location.search).get('day');
 const tomorrow = forcedDay !== null ? Number(forcedDay) : (today + 1) % 7;
-const noPrepTomorrow = tomorrow === 5 || tomorrow === 6; // מחר שישי/שבת: אין הכנות
+const fridayTomorrow = tomorrow === 5;  // מחר שישי: טקסט חופשי במקום ספירה
+const noPrepTomorrow = tomorrow === 6;  // מחר שבת: אין הכנות
 const targetKey = tomorrow === 4 ? 'thursday' : 'regular'; // מחר חמישי: יעדי חמישי
 
 // ---------- 2. שמירה בטלפון (כל יום מתחיל נקי) ----------
-const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const dateKey = dayKey(now);
 function load(name) {
   const saved = localStorage.getItem(`${name}-${dateKey}`);
   return saved ? JSON.parse(saved) : {};
@@ -22,144 +25,419 @@ function save(name, value) {
 }
 const counts = load('counts'); // כמה נשאר מכל הכנה. { 'טונה': 1.5, ... }
 const checks = load('checks'); // אילו שורות סומנו בוי
+const fridayText = () => localStorage.getItem(`friday-${dateKey}`) || ''; // הטקסט החופשי לשישי
 
 // ---------- 3. עזרים קטנים ----------
 const fmt = n => String(Math.round(n * 10) / 10); // 7.50000001 → 7.5
 const $ = id => document.getElementById(id);
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const buzz = (ms = 10) => { if (navigator.vibrate) navigator.vibrate(ms); }; // רטט קצר (באנדרואיד)
 
-// היעד של הכנה למחר: מספר, NO_QTY, או undefined (לא מופיעה מחר)
+// היעד של הכנה למחר: מספר, NO_QTY, טקסט קבוע, או undefined (לא מופיעה מחר)
 function targetFor(prep) {
   if (prep.days && !prep.days.includes(tomorrow)) return undefined;
   return prep[targetKey];
 }
 
-// ---------- 4. מסך ספירה ----------
+// ---------- 4. שם וברכה ----------
+function greetingWord() {
+  const h = new Date().getHours();
+  if (h < 12) return 'בוקר טוב';
+  if (h < 18) return 'צהריים טובים';
+  return 'ערב טוב';
+}
+function greetingEmoji() {
+  const h = new Date().getHours();
+  return h < 12 ? '☕' : h < 18 ? '🥪' : '🌙';
+}
+function renderHeader() {
+  const name = localStorage.getItem('name') || '';
+  $('greeting').textContent = `${greetingWord()}${name ? ' ' + name : ''} ${greetingEmoji()}`;
+  $('today-date').textContent = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }).format(now);
+  $('subline').textContent = noPrepTomorrow
+    ? `מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות`
+    : fridayTomorrow
+      ? 'מחר שישי: כותבים מה להכין'
+      : `סופרים לקראת יום ${DAY_NAMES[tomorrow]}`;
+  $('order-banner').hidden = !CHEESE_ORDER_DAYS.includes(today); // רק בימי הזמנה (היום, לא מחר)
+  $('settings-name').value = name;
+}
+
+function saveName(name) {
+  localStorage.setItem('name', name.trim());
+  renderHeader();
+}
+
+function setupWelcome() {
+  if (localStorage.getItem('name')) return;
+  const box = $('welcome');
+  box.hidden = false;
+  setTimeout(() => $('welcome-name').focus(), 300);
+  $('welcome-form').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('welcome-name').value.trim();
+    if (!name) return;
+    saveName(name);
+    buzz(20);
+    if (!reduceMotion()) {
+      await box.animate(
+        [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.04)' }],
+        { duration: 350, easing: 'ease-in' }
+      ).finished;
+    }
+    box.hidden = true;
+  };
+}
+
+// ---------- 5. מסך ספירה ----------
 function renderCount() {
-  $('count-title').textContent = `מה נשאר? — יום ${DAY_NAMES[today]} ${now.getDate()}/${now.getMonth() + 1}`;
   const box = $('count-list');
   box.innerHTML = '';
 
   if (noPrepTomorrow) {
-    box.textContent = `מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות 🎉`;
-    $('make-list-btn').hidden = true;
+    box.innerHTML = `
+      <div class="card empty">
+        <p class="empty-emoji" aria-hidden="true">🎉</p>
+        <p class="empty-title">מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות</p>
+        <p class="empty-text">אין מה לספור היום. שבת שלום!</p>
+      </div>`;
+    $('to-list-btn').hidden = true;
     return;
   }
+
+  if (fridayTomorrow) { renderFridayInput(box); return; }
 
   PREPS.forEach(prep => {
     const target = targetFor(prep);
     if (typeof target !== 'number') return; // סופרים רק הכנות עם יעד
+    const step = prep.step || DEFAULT_STEP;
 
-    const row = document.createElement('div');
-    row.className = 'count-row';
-    row.innerHTML = `
-      <div>
-        <div class="name">${prep.name}</div>
-        <div class="target">יעד: ${target} ${prep.unit}</div>
+    const card = document.createElement('article');
+    card.className = 'card count-card';
+    card.innerHTML = `
+      <div class="cc-info">
+        <h3 class="cc-name">${prep.name}</h3>
+        <p class="cc-meta">
+          <span>יעד ${target} ${prep.unit}</span>
+          <span class="pill need-pill"></span>
+          ${prep.pass ? '<span class="pill pill-pass">+ פס</span>' : ''}
+        </p>
       </div>
       <div class="stepper">
-        <button data-dir="1">+</button>
-        <span class="value">${fmt(counts[prep.name] || 0)}</span>
-        <button data-dir="-1">−</button>
+        <button class="step-btn plus" type="button" aria-label="הוסף ${fmt(step)} ${prep.unit}, ${prep.name}">
+          <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+        </button>
+        <output class="value" aria-live="polite"></output>
+        <button class="step-btn minus" type="button" aria-label="הורד ${fmt(step)} ${prep.unit}, ${prep.name}">
+          <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+        </button>
       </div>`;
 
-    // לחיצה: מוסיפים/מורידים step, לא יורדים מתחת ל-0, ושומרים מיד
-    row.querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => {
-        const step = prep.step || DEFAULT_STEP;
-        const next = Math.max(0, (counts[prep.name] || 0) + step * Number(btn.dataset.dir));
-        counts[prep.name] = next;
-        save('counts', counts);
-        row.querySelector('.value').textContent = fmt(next);
-      };
-    });
-    box.appendChild(row);
+    const valueEl = card.querySelector('.value');
+    const needEl = card.querySelector('.need-pill');
+    const minusBtn = card.querySelector('.minus');
+
+    // מעדכן את המספר ואת "להכין X" / "יש מספיק" בכרטיס
+    function paint() {
+      const left = counts[prep.name] || 0;
+      const need = target - left;
+      valueEl.innerHTML = `${fmt(left)}<small>${prep.unit}</small>`;
+      valueEl.setAttribute('aria-label', `נשאר ${fmt(left)} ${prep.unit}`);
+      needEl.className = 'pill ' + (need > 0 ? 'pill-need' : 'pill-ok');
+      needEl.textContent = need > 0 ? `להכין ${fmt(need)}` : '✓ יש מספיק';
+      minusBtn.disabled = left <= 0;
+    }
+
+    function change(dir) {
+      const next = Math.max(0, (counts[prep.name] || 0) + step * dir);
+      counts[prep.name] = next;
+      save('counts', counts);
+      paint();
+      buzz();
+      if (!reduceMotion()) {
+        valueEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }],
+          { duration: 220, easing: 'ease-out' });
+      }
+    }
+
+    card.querySelector('.plus').onclick = () => change(1);
+    minusBtn.onclick = () => change(-1);
+    paint();
+    box.appendChild(card);
   });
 }
 
-// ---------- 5. החישוב: מה להכין מחר ----------
+// ---------- 5ב. שישי: טקסט חופשי ----------
+// כל שורה שכותבים = שורה ברשימה עם וי
+function renderFridayInput(box) {
+  $('t-count').textContent = 'הכנות לשישי';
+  document.querySelector('#screen-count .hint').textContent = 'כל שורה = משימה ברשימה. נשמר לבד.';
+  box.innerHTML = `
+    <div class="card setting">
+      <label for="friday-text" class="setting-title">מה צריך להכין לשישי?</label>
+      <textarea id="friday-text" class="text-input friday-text" rows="7"
+        placeholder="חצי סיר סלסה&#10;2 ל׳ איולי כוסברה&#10;לחתוך אגס"></textarea>
+    </div>`;
+  const ta = $('friday-text');
+  ta.value = fridayText();
+  ta.oninput = () => localStorage.setItem(`friday-${dateKey}`, ta.value);
+}
+
+const fridayLines = () => fridayText().split('\n').map(l => l.trim()).filter(Boolean);
+
+// ---------- 6. החישוב: מה להכין מחר ----------
+// כל שורה: { name, qty, pass }. qty ריק = רק שם
 function buildList() {
+  if (fridayTomorrow) { // שישי: רק מה שכתבו בטקסט החופשי
+    return { preps: fridayLines().map(name => ({ name, qty: '', pass: false })), fixed: [], cleaning: [] };
+  }
   const preps = [];
   PREPS.forEach(prep => {
     const target = targetFor(prep);
-    if (target === undefined) return;            // לא מופיעה מחר
-    const pass = prep.pass ? ' + פס' : '';
-    if (target === NO_QTY) {                       // רק שם
-      preps.push(prep.name + pass);
+    if (target === undefined) return;               // לא מופיעה מחר
+    const pass = !!prep.pass;
+    if (target === NO_QTY) {                          // רק שם
+      preps.push({ name: prep.name, qty: '', pass });
       return;
     }
-    if (typeof target === 'string') {              // כמות קבועה, למשל '2 סירים'
-      preps.push(`${prep.name}: ${target}${pass}`);
+    if (typeof target === 'string') {                 // כמות קבועה, למשל '2 סירים'
+      preps.push({ name: prep.name, qty: target, pass });
       return;
     }
-    const need = target - (counts[prep.name] || 0); // יעד פחות מה שנשאר (לא מולא = 0)
-    if (need <= 0) return;                           // יש מספיק
-    preps.push(`${prep.name}: ${fmt(need)} ${prep.unit}${pass}`);
+    const need = target - (counts[prep.name] || 0);  // יעד פחות מה שנשאר (לא מולא = 0)
+    if (need <= 0) return;                            // יש מספיק
+    preps.push({ name: prep.name, qty: `${fmt(need)} ${prep.unit}`, pass });
   });
-  const cleaning = [...(CLEANING[tomorrow] || []), CLEANING_ALWAYS];
-  return { preps, fixed: FIXED_TASKS, cleaning };
+  const asItem = name => ({ name, qty: '', pass: false });
+  const cleaning = [...(CLEANING[tomorrow] || []), CLEANING_ALWAYS].map(asItem);
+  return { preps, fixed: FIXED_TASKS.map(asItem), cleaning };
 }
 
-// ---------- 6. מסך רשימה ----------
+// שורה כטקסט פשוט: "איולי לימון: 1 ל׳ + פס"
+const itemText = it => `${it.name}${it.qty ? ': ' + it.qty : ''}${it.pass ? ' + פס' : ''}`;
+
+// ---------- 7. מסך רשימה ----------
+let celebrated = false;
+
 function renderList() {
   const list = buildList();
-  $('list-title').textContent = `הכנות ליום ${DAY_NAMES[tomorrow]}`;
+  $('list-title').textContent = `רשימה ליום ${DAY_NAMES[tomorrow]}`;
   const box = $('prep-list');
   box.innerHTML = '';
-  addSection(box, 'הכנות', list.preps);
-  addSection(box, 'קבוע', list.fixed);
-  addSection(box, 'ניקיון', list.cleaning);
+  if (noPrepTomorrow) {
+    box.innerHTML = `<div class="card empty"><p class="empty-emoji" aria-hidden="true">🎉</p>
+      <p class="empty-title">אין הכנות למחר</p><p class="empty-text">שבת שלום!</p></div>`;
+    $('share-btn').hidden = true;
+    document.querySelector('.progress').hidden = true;
+    return;
+  }
+  $('share-btn').hidden = false;
+  document.querySelector('.progress').hidden = false;
+  if (fridayTomorrow && !list.preps.length) {
+    box.innerHTML = `<div class="card empty"><p class="empty-emoji" aria-hidden="true">📝</p>
+      <p class="empty-title">עוד לא כתבת הכנות לשישי</p><p class="empty-text">בלשונית "ספירה" כותבים שורה לכל הכנה.</p></div>`;
+    $('share-btn').hidden = true;
+    document.querySelector('.progress').hidden = true;
+    return;
+  }
+  addSection(box, '🥐 הכנות', list.preps);
+  if (list.fixed.length) addSection(box, '🍞 קבוע', list.fixed);
+  if (list.cleaning.length) addSection(box, '🧽 ניקיון', list.cleaning);
+  celebrated = allDone();
+  updateProgress();
 }
 
 function addSection(box, title, items) {
-  const h = document.createElement('h2');
-  h.textContent = title;
-  box.appendChild(h);
-  items.forEach(text => {
+  const head = document.createElement('h3');
+  head.className = 'section-head';
+  const done = items.filter(it => checks[itemText(it)]).length;
+  head.innerHTML = `<span>${title}</span><span class="section-count">${done} / ${items.length}</span>`;
+  box.appendChild(head);
+
+  items.forEach(it => {
+    const key = itemText(it);
     const row = document.createElement('label'); // label: לחיצה על כל השורה מסמנת וי
-    row.className = 'list-row';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !!checks[text];
+    row.className = 'card check-row';
+    row.innerHTML = `
+      <input type="checkbox">
+      <span class="checkmark" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+      <span class="cr-text"><b>${it.name}</b>${it.qty ? ` <span class="qty">${it.qty}</span>` : ''}${it.pass ? ' <span class="pill pill-pass">+ פס</span>' : ''}</span>`;
+    const cb = row.querySelector('input');
+    cb.checked = !!checks[key];
     row.classList.toggle('done', cb.checked);
     cb.onchange = () => {
-      checks[text] = cb.checked;
+      checks[key] = cb.checked;
       save('checks', checks);
       row.classList.toggle('done', cb.checked);
+      buzz(cb.checked ? 15 : 8);
+      if (cb.checked && !reduceMotion()) {
+        row.querySelector('.checkmark').animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }],
+          { duration: 280, easing: 'ease-out' });
+      }
+      const d = items.filter(x => checks[itemText(x)]).length;
+      head.querySelector('.section-count').textContent = `${d} / ${items.length}`;
+      updateProgress();
     };
-    row.append(cb, text);
     box.appendChild(row);
   });
 }
 
-// ---------- 7. שיתוף בוואטסאפ ----------
+function allRows() {
+  const l = buildList();
+  return [...l.preps, ...l.fixed, ...l.cleaning].map(itemText);
+}
+function allDone() {
+  const rows = allRows();
+  return rows.length > 0 && rows.every(k => checks[k]);
+}
+
+function updateProgress() {
+  const rows = allRows();
+  const done = rows.filter(k => checks[k]).length;
+  const pct = rows.length ? Math.round(done / rows.length * 100) : 0;
+  $('progress-text').textContent = done === rows.length && rows.length
+    ? 'הכול מוכן! 🎉'
+    : `${done} מתוך ${rows.length} בוצעו`;
+  $('progress-bar').style.width = pct + '%';
+  const wrap = $('progress-bar-wrap');
+  wrap.setAttribute('aria-valuemax', rows.length);
+  wrap.setAttribute('aria-valuenow', done);
+  wrap.setAttribute('aria-label', `${done} מתוך ${rows.length} בוצעו`);
+
+  const finished = allDone();
+  if (finished && !celebrated) celebrate();
+  celebrated = finished;
+}
+
+// ---------- 8. חגיגה ----------
+function toast(text, ms = 2800) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  if (!reduceMotion()) t.animate([{ opacity: 0, transform: 'translate(-50%, 12px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 250, easing: 'ease-out' });
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+function celebrate() {
+  const name = localStorage.getItem('name') || '';
+  toast(`כל הכבוד${name ? ' ' + name : ''}! הכול מוכן למחר 🎉`);
+  buzz([20, 60, 20]);
+  if (reduceMotion()) return;
+  const colors = ['#E5392B', '#F7C531', '#2F8F3A', '#4A8FE7', '#2E2A6E'];
+  const box = $('confetti');
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('span');
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.background = colors[i % colors.length];
+    box.appendChild(p);
+    const drift = (Math.random() - 0.5) * 160;
+    p.animate(
+      [{ transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+       { transform: `translate(${drift}px, 105vh) rotate(${Math.random() * 720}deg)`, opacity: 0.9 }],
+      { duration: 1600 + Math.random() * 1200, delay: Math.random() * 300, easing: 'cubic-bezier(.2,.6,.4,1)' }
+    ).finished.then(() => p.remove());
+  }
+}
+
+// ---------- 9. שיתוף בוואטסאפ (אותו טקסט כמו בשלב 1) ----------
 function shareText() {
   const l = buildList();
+  if (fridayTomorrow) {
+    return [`*הכנות ליום ${DAY_NAMES[tomorrow]}:*`, ...l.preps.map(it => '• ' + itemText(it))].join('\n');
+  }
   return [
     `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`,
-    ...l.preps.map(t => '• ' + t),
+    ...l.preps.map(it => '• ' + itemText(it)),
     '',
     '*קבוע:*',
-    ...l.fixed.map(t => '• ' + t),
+    ...l.fixed.map(it => '• ' + itemText(it)),
     '',
     '*ניקיון:*',
-    ...l.cleaning.map(t => '• ' + t),
+    ...l.cleaning.map(it => '• ' + itemText(it)),
   ].join('\n');
 }
 
-// ---------- 8. מעבר בין מסכים + הפעלה ----------
-function showScreen(name) {
-  $('count-screen').hidden = name !== 'count';
-  $('list-screen').hidden = name !== 'list';
+// ---------- 10. לשוניות ומעברים מונפשים ----------
+const TABS = ['count', 'list', 'dash', 'settings'];
+let current = 'count';
+let navToken = 0;
+
+async function go(name) {
+  if (name === current) { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); return; }
+  const from = $('screen-' + current);
+  const to = $('screen-' + name);
+  // לשונית משמאל (במימין-לשמאל) = המסך החדש נכנס משמאל, הישן יוצא ימינה
+  const dir = TABS.indexOf(name) > TABS.indexOf(current) ? 1 : -1;
+  current = name;
+  const token = ++navToken;
+  buzz(6);
+
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.dataset.screen === name) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  });
+  if (name === 'list') renderList();
+
+  if (!reduceMotion()) {
+    from.getAnimations().forEach(a => a.cancel());
+    await from.animate(
+      [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: `translateX(${36 * dir}px)` }],
+      { duration: 140, easing: 'ease-in' }
+    ).finished.catch(() => {});
+    if (token !== navToken) return; // לחצו על לשונית אחרת באמצע
+  }
+
+  document.querySelectorAll('.screen').forEach(s => { s.hidden = s !== to; });
   window.scrollTo(0, 0);
+
+  if (!reduceMotion()) {
+    to.animate(
+      [{ opacity: 0, transform: `translateX(${-36 * dir}px)` }, { opacity: 1, transform: 'translateX(0)' }],
+      { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }
+    );
+  }
 }
 
-$('make-list-btn').onclick = () => { renderList(); showScreen('list'); };
-$('back-btn').onclick = () => showScreen('count');
+document.querySelectorAll('.tab').forEach(t => { t.onclick = () => go(t.dataset.screen); });
+$('to-list-btn').onclick = () => go('list');
+
+// ---------- 11. הגדרות: שם ותצוגה ----------
+$('name-form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('settings-name').value.trim();
+  if (!name) return;
+  saveName(name);
+  $('settings-name').blur();
+  toast('השם נשמר ✓', 1800);
+};
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#14123A' : '#FBF8F1';
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.setAttribute('aria-checked', String(b.dataset.themeChoice === theme));
+  });
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b => {
+  b.onclick = () => { applyTheme(b.dataset.themeChoice); buzz(); };
+});
+
+// ---------- 12. שיתוף + הפעלה ----------
 $('share-btn').onclick = () => {
   location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText());
 };
 
-// באנר הזמנת גבינות: רק בימי הזמנה (לפי היום, לא מחר)
-$('order-banner').hidden = !CHEESE_ORDER_DAYS.includes(today);
+// חוזרים לאפליקציה אחרי זמן: מעדכנים ברכה, ואם התחיל יום חדש, טוענים מחדש
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (dayKey(new Date()) !== dateKey) location.reload();
+  else renderHeader();
+});
 
+applyTheme(localStorage.getItem('theme') || 'light');
+renderHeader();
 renderCount();
+setupWelcome();
