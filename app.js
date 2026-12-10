@@ -734,6 +734,16 @@ document.querySelectorAll('[data-open-note]').forEach(b => { b.onclick = () => o
 document.querySelectorAll('.note-btn-label').forEach(el => { el.textContent = `הערה ${noteDayLabel}`; });
 $('count-notes-chip').onclick = () => go('list');
 
+// ---------- 14. עבודה בלי קליטה (sw.js) ----------
+// אם כבר יש עוזר פעיל ונכנס עוזר חדש = עלתה גרסה חדשה. מציעים לרענן (לא מרעננים לבד באמצע ספירה)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) toast('יש גרסה חדשה של האפליקציה', 10000, { label: 'רענן', fn: () => location.reload() });
+  });
+}
+
 applyTheme(localStorage.getItem('theme') || 'light');
 renderHeader();
 renderCount();
