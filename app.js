@@ -30,6 +30,8 @@ const fridayText = () => localStorage.getItem(`friday-${dateKey}`) || ''; // ה�
 // ---------- 3. עזרים קטנים ----------
 const fmt = n => String(Math.round(n * 10) / 10); // 7.50000001 → 7.5
 const $ = id => document.getElementById(id);
+// ציור מהפוסטר (doodles.svg), למשל doodle('vespa')
+const doodle = (id, cls = '') => `<svg class="doodle ${cls}" aria-hidden="true"><use href="doodles.svg#${id}"/></svg>`;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const buzz = (ms = 10) => { if (navigator.vibrate) navigator.vibrate(ms); }; // רטט קצר (באנדרואיד)
 
@@ -97,7 +99,7 @@ function renderCount() {
   if (noPrepTomorrow) {
     box.innerHTML = `
       <div class="card empty">
-        <p class="empty-emoji" aria-hidden="true">🎉</p>
+        ${doodle('vespa', 'empty-doodle')}
         <p class="empty-title">מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות</p>
         <p class="empty-text">אין מה לספור היום. שבת שלום!</p>
       </div>`;
@@ -181,6 +183,7 @@ function renderFridayInput(box) {
   const ta = $('friday-text');
   ta.value = fridayText();
   ta.oninput = () => localStorage.setItem(`friday-${dateKey}`, ta.value);
+  $('to-list-btn').firstChild.textContent = 'סיימתי, לרשימה ';
 }
 
 const fridayLines = () => fridayText().split('\n').map(l => l.trim()).filter(Boolean);
@@ -188,8 +191,10 @@ const fridayLines = () => fridayText().split('\n').map(l => l.trim()).filter(Boo
 // ---------- 6. החישוב: מה להכין מחר ----------
 // כל שורה: { name, qty, pass }. qty ריק = רק שם
 function buildList() {
-  if (fridayTomorrow) { // שישי: רק מה שכתבו בטקסט החופשי
-    return { preps: fridayLines().map(name => ({ name, qty: '', pass: false })), fixed: [], cleaning: [] };
+  if (fridayTomorrow) { // שישי: הטקסט החופשי + הכנות של שישי (רומנה) + לאפות
+    const asName = name => ({ name, qty: '', pass: false });
+    const fridayPreps = PREPS.filter(p => p.days && p.days.includes(5)).map(p => asName(p.name));
+    return { preps: [...fridayLines().map(asName), ...fridayPreps], fixed: FRIDAY_TASKS.map(asName), cleaning: [] };
   }
   const preps = [];
   PREPS.forEach(prep => {
@@ -225,7 +230,7 @@ function renderList() {
   const box = $('prep-list');
   box.innerHTML = '';
   if (noPrepTomorrow) {
-    box.innerHTML = `<div class="card empty"><p class="empty-emoji" aria-hidden="true">🎉</p>
+    box.innerHTML = `<div class="card empty">${doodle('vespa', 'empty-doodle')}
       <p class="empty-title">אין הכנות למחר</p><p class="empty-text">שבת שלום!</p></div>`;
     $('share-btn').hidden = true;
     document.querySelector('.progress').hidden = true;
@@ -233,25 +238,25 @@ function renderList() {
   }
   $('share-btn').hidden = false;
   document.querySelector('.progress').hidden = false;
-  if (fridayTomorrow && !list.preps.length) {
-    box.innerHTML = `<div class="card empty"><p class="empty-emoji" aria-hidden="true">📝</p>
+  if (fridayTomorrow && !fridayLines().length) {
+    box.innerHTML = `<div class="card empty">${doodle('croissant', 'empty-doodle')}
       <p class="empty-title">עוד לא כתבת הכנות לשישי</p><p class="empty-text">בלשונית "ספירה" כותבים שורה לכל הכנה.</p></div>`;
     $('share-btn').hidden = true;
     document.querySelector('.progress').hidden = true;
     return;
   }
-  addSection(box, '🥐 הכנות', list.preps);
-  if (list.fixed.length) addSection(box, '🍞 קבוע', list.fixed);
-  if (list.cleaning.length) addSection(box, '🧽 ניקיון', list.cleaning);
+  addSection(box, 'הכנות', list.preps, 'croissant');
+  if (list.fixed.length) addSection(box, 'קבוע', list.fixed, 'bun');
+  if (list.cleaning.length) addSection(box, 'ניקיון', list.cleaning, 'sparkle');
   celebrated = allDone();
   updateProgress();
 }
 
-function addSection(box, title, items) {
+function addSection(box, title, items, icon) {
   const head = document.createElement('h3');
   head.className = 'section-head';
   const done = items.filter(it => checks[itemText(it)]).length;
-  head.innerHTML = `<span>${title}</span><span class="section-count">${done} / ${items.length}</span>`;
+  head.innerHTML = `<span class="sh-title">${doodle(icon, 'sh-doodle')}${title}</span><span class="section-count">${done} / ${items.length}</span>`;
   box.appendChild(head);
 
   items.forEach(it => {
@@ -327,10 +332,27 @@ function celebrate() {
   if (reduceMotion()) return;
   const colors = ['#E5392B', '#F7C531', '#2F8F3A', '#4A8FE7', '#2E2A6E'];
   const box = $('confetti');
+
+  // הווספה מהפוסטר נוסעת לרוחב המסך (מימין לשמאל, כמו שקוראים)
+  const ride = document.createElement('div');
+  ride.className = 'ride';
+  ride.innerHTML = doodle('vespa');
+  box.appendChild(ride);
+  ride.animate(
+    [{ transform: 'translateX(0) rotate(0)' }, { transform: 'translateX(-55vw) rotate(-3deg)' }, { transform: 'translateX(-130vw) rotate(0)' }],
+    { duration: 2400, easing: 'cubic-bezier(.45,0,.55,1)' }
+  ).finished.then(() => ride.remove());
+
   for (let i = 0; i < 60; i++) {
     const p = document.createElement('span');
     p.style.left = Math.random() * 100 + 'vw';
-    p.style.background = colors[i % colors.length];
+    if (i % 4 === 0) { // כל רביעי: לב או נצנוץ במקום פתית
+      p.className = 'shape';
+      p.style.color = colors[i % colors.length];
+      p.innerHTML = doodle(i % 8 === 0 ? 'heart' : 'sparkle');
+    } else {
+      p.style.background = colors[i % colors.length];
+    }
     box.appendChild(p);
     const drift = (Math.random() - 0.5) * 160;
     p.animate(
@@ -345,7 +367,10 @@ function celebrate() {
 function shareText() {
   const l = buildList();
   if (fridayTomorrow) {
-    return [`*הכנות ליום ${DAY_NAMES[tomorrow]}:*`, ...l.preps.map(it => '• ' + itemText(it))].join('\n');
+    return [
+      `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`, ...l.preps.map(it => '• ' + itemText(it)),
+      '', '*קבוע:*', ...l.fixed.map(it => '• ' + itemText(it)),
+    ].join('\n');
   }
   return [
     `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`,

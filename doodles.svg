@@ -1,31 +1,167 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
-  <!-- doodles.svg — ציורי קו בסגנון נייר העטיפה של פת. משמש כתבנית רקע שחוזרת על עצמה -->
-  <g fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <!-- כוס קפה עם אדים -->
-    <path d="M18 42h34v12a14 14 0 0 1-14 14h-6a14 14 0 0 1-14-14z"/>
-    <path d="M52 47a7 7 0 0 1 0 14"/>
-    <path d="M28 34q-4-6 0-12M38 34q-4-6 0-12"/>
-    <path d="M12 72h46"/>
-    <!-- קרואסון -->
-    <path d="M128 74c10-30 52-34 68-8-9-5-18-3-22 4-8-11-20-11-26 1-6-5-13-3-20 3z"/>
-    <path d="M150 52l4 14M168 50l-2 14"/>
-    <!-- פול קפה -->
-    <ellipse cx="96" cy="128" rx="11" ry="15" transform="rotate(-25 96 128)"/>
-    <path d="M90 116q10 12 0 24"/>
-    <!-- נצנוצים -->
-    <path d="M204 116q3 9 12 12-9 3-12 12-3-9-12-12 9-3 12-12z"/>
-    <path d="M70 196q2 6 8 8-6 2-8 8-2-6-8-8 6-2 8-8z"/>
-    <path d="M112 22q2 5 6 6-4 1-6 6-2-5-6-6 4-1 6-6z"/>
-    <!-- לב -->
-    <path d="M36 158c-8-9-18-1-12 8l12 12 12-12c6-9-4-17-12-8z"/>
-    <!-- עלה -->
-    <path d="M150 214q8-32 42-36-4 32-42 36z"/>
-    <path d="M150 214l28-26"/>
-    <!-- קנקן מוקה קטן -->
-    <path d="M214 196l-4 20h-20l-4-20z"/>
-    <path d="M190 196l4-12h12l4 12M200 184v-4"/>
-    <!-- פול נוסף -->
-    <ellipse cx="226" cy="40" rx="8" ry="11" transform="rotate(20 226 40)"/>
-    <path d="M224 30q-6 10 2 20"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 320" width="320" height="320">
+  <!--
+    doodles.svg — ספריית הציורים בסגנון הפוסטר של פת.
+    כל ציור הוא <symbol> עם id, ומשתמשים בו באפליקציה ככה:
+      <svg class="doodle"><use href="doodles.svg#vespa"/></svg>
+    למטה (אחרי defs) יש גם תבנית רקע שחוזרת על עצמה, מאותם ציורים.
+    קו: כחול הלוגו. נגיעות צבע: אדום, צהוב, ירוק, תכלת — כמו בפוסטר.
+  -->
+  <defs>
+
+    <symbol id="espresso" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8" y="10" width="48" height="16" rx="3"/>
+      <circle cx="18" cy="18" r="2.5"/><circle cx="28" cy="18" r="2.5"/><circle cx="38" cy="18" r="2.5"/>
+      <path d="M12 26v30M52 26v30M6 56h52M26 26v5h12v-5M30 33v5M34 33v5"/>
+      <path d="M25 42h14v3a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z"/>
+    </g></symbol>
+
+    <symbol id="bean" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="32" rx="12" ry="17" transform="rotate(-30 32 32)" fill="#2E2A6E"/>
+      <path d="M25 19q13 11 14 26" fill="none" stroke="#FBF8F1" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="sunglasses" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 26h52"/>
+      <path d="M9 26h19v6a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8z" fill="#2E2A6E"/>
+      <path d="M36 26h19v6a8 8 0 0 1-8 8h-3a8 8 0 0 1-8-8z" fill="#2E2A6E"/>
+      <path d="M13 29l5 0" stroke="#FBF8F1"/>
+    </g></symbol>
+
+    <symbol id="leaf" viewBox="0 0 64 64">
+      <path d="M12 56q16-20 38-44" fill="none" stroke="#1E6A28" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M22 45q-12-1-15-12 12-1 15 12zM30 36q1-12 12-15 1 12-12 15zM37 28q-10-3-11-14 10 2 11 14zM44 20q4-9 13-9-2 9-13 9z" fill="#2F8F3A"/>
+    </symbol>
+
+    <symbol id="flag" viewBox="0 0 64 64">
+      <rect x="10" y="18" width="15" height="26" fill="#2F8F3A"/>
+      <rect x="25" y="18" width="15" height="26" fill="#FFFFFF"/>
+      <rect x="40" y="18" width="15" height="26" fill="#E5392B"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="18" width="45" height="26"/></g>
+    </symbol>
+
+    <symbol id="mascot" viewBox="0 0 64 64">
+      <g fill="none" stroke="#E5392B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="32" cy="35" r="15" fill="#FFFFFF"/>
+        <path d="M27 44q5 5 11 0M14 58q4-8 10-8M50 58q-4-8-10-8"/>
+        <path d="M50 22l3-6M54 24l5-3"/>
+      </g>
+      <path d="M17 30a15 13 0 0 1 30 0z" fill="#E5392B"/>
+      <path d="M15 30h36" stroke="#E5392B" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M22 35h20" stroke="#2E2A6E" stroke-width="2"/>
+      <rect x="21" y="34" width="9" height="6" rx="2.5" fill="#2E2A6E"/>
+      <rect x="34" y="34" width="9" height="6" rx="2.5" fill="#2E2A6E"/>
+    </symbol>
+
+    <symbol id="tiramisu" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="52" rx="28" ry="5" fill="#FFFFFF" stroke="#2E2A6E" stroke-width="2.4"/>
+      <rect x="12" y="22" width="40" height="27" rx="2" fill="#FFF1C2"/>
+      <rect x="12" y="22" width="40" height="7" rx="2" fill="#6B3F22"/>
+      <path d="M12 36h40M12 43h40" stroke="#B9874C" stroke-width="3"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="22" width="40" height="27" rx="2"/></g>
+      <circle cx="20" cy="25" r="1" fill="#FFF1C2"/><circle cx="34" cy="26" r="1" fill="#FFF1C2"/><circle cx="45" cy="24" r="1" fill="#FFF1C2"/>
+    </symbol>
+
+    <!-- לב: הצבע נקבע מבחוץ (color), כדי שיהיו לבבות אדומים, כחולים וצהובים -->
+    <symbol id="heart" viewBox="0 0 64 64">
+      <path d="M32 52 13 33a10 10 0 0 1 19-13 10 10 0 0 1 19 13z" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="oil" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28 6h8v9l5 7v33a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3V22l5-7z"/>
+      <rect x="26" y="30" width="12" height="15" rx="2"/>
+    </g>
+      <ellipse cx="32" cy="37.5" rx="3" ry="4.5" fill="#2F8F3A"/>
+    </symbol>
+
+    <symbol id="bun" viewBox="0 0 64 64">
+      <path d="M8 46a24 20 0 0 1 48 0z" fill="#F3D9A4"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 46a24 20 0 0 1 48 0zM20 31q5 7 4 15M32 27v19M44 31q-5 7-4 15"/></g>
+    </symbol>
+
+    <!-- נצנוץ: גם הוא מקבל צבע מבחוץ -->
+    <symbol id="sparkle" viewBox="0 0 64 64">
+      <path d="M32 8q4 20 24 24-20 4-24 24-4-20-24-24 20-4 24-24z" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="fork" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M25 6v14a7 7 0 0 0 14 0V6M32 6v13M32 27v31"/>
+    </g></symbol>
+
+    <symbol id="cup" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 24h30v9a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z"/>
+      <path d="M45 28a6 6 0 0 1 0 11M8 50q24 7 48 0M26 18q-3-5 0-10M34 18q-3-5 0-10"/>
+    </g></symbol>
+
+    <symbol id="moka" viewBox="0 0 64 64"><g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 34l-4 22h30l-4-22zM23 34l3-16h12l3 16M26 18q6-7 12 0M19 34h26M41 22h7v11h-4M25 21l-7-4"/>
+      <circle cx="32" cy="10" r="2"/>
+    </g></symbol>
+
+    <symbol id="croissant" viewBox="0 0 64 64">
+      <path d="M5 43c6-19 48-23 54 0-6-3-12-2-15 4-6-8-18-8-24 0-4-5-10-6-15-4z" fill="#F3C77B"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 43c6-19 48-23 54 0-6-3-12-2-15 4-6-8-18-8-24 0-4-5-10-6-15-4zM23 29l4 12M41 29l-3 12"/></g>
+    </symbol>
+
+    <symbol id="iced" viewBox="0 0 64 64">
+      <path d="M19.6 30h24.8l-2.6 26H22.2z" fill="#8B5A2B"/>
+      <rect x="24" y="35" width="7" height="7" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <rect x="33" y="41" width="7" height="7" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18h28l-4 40H22zM37 4l-5 44"/></g>
+    </symbol>
+
+    <symbol id="colosseum" viewBox="0 0 64 64">
+      <path d="M2 54q30-12 60 0v6H2z" fill="#F7C531"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 54V28q24-10 48 0v26M8 38q24-8 48 0M8 54h48"/>
+        <path d="M12 54v-6a3 3 0 0 1 6 0v6M21 54v-6a3 3 0 0 1 6 0v6M30 54v-6a3 3 0 0 1 6 0v6M39 54v-6a3 3 0 0 1 6 0v6M48 54v-6a3 3 0 0 1 6 0v6"/>
+        <path d="M13 36v-3a2.5 2.5 0 0 1 5 0v3M22 34v-3a2.5 2.5 0 0 1 5 0v3M31 33.5v-3a2.5 2.5 0 0 1 5 0v3M40 34v-3a2.5 2.5 0 0 1 5 0v3"/>
+      </g>
+    </symbol>
+
+    <symbol id="vespa" viewBox="0 0 64 64">
+      <path d="M4 58q28-9 56 0" fill="none" stroke="#F7C531" stroke-width="6" stroke-linecap="round"/>
+      <path d="M12 46q0-12 12-12h11l6-15h6l-4 15q11 2 11 12z" fill="#8DB6F2"/>
+      <g fill="none" stroke="#2E2A6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 46q0-12 12-12h11l6-15h6l-4 15q11 2 11 12zM43 19h10"/>
+        <path d="M20 31h13" stroke-width="4.5"/>
+        <circle cx="19" cy="48" r="6" fill="#FFFFFF"/><circle cx="47" cy="48" r="6" fill="#FFFFFF"/>
+      </g>
+    </symbol>
+
+    <!-- הקווקווים הצהובים מהפוסטר: "תשומת לב!" -->
+    <symbol id="rays" viewBox="0 0 64 64">
+      <path d="M14 16l10 7M10 32h12M14 48l10-7" fill="none" stroke="#F7C531" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+
+  <!-- תבנית הרקע: אותם ציורים מפוזרים, חוזרת על עצמה בכל הכיוונים -->
+  <use href="#espresso"   xlink:href="#espresso"   x="8"   y="6"   width="58" height="58"/>
+  <use href="#bean"       xlink:href="#bean"       x="84"  y="10"  width="26" height="26"/>
+  <use href="#sunglasses" xlink:href="#sunglasses" x="124" y="8"   width="50" height="50"/>
+  <use href="#leaf"       xlink:href="#leaf"       x="188" y="4"   width="50" height="50"/>
+  <use href="#mascot"     xlink:href="#mascot"     x="252" y="6"   width="58" height="58"/>
+  <use href="#heart"      xlink:href="#heart"      x="18"  y="84"  width="30" height="30" color="#4A8FE7"/>
+  <use href="#tiramisu"   xlink:href="#tiramisu"   x="62"  y="70"  width="58" height="58"/>
+  <use href="#sparkle"    xlink:href="#sparkle"    x="138" y="76"  width="22" height="22" color="#2E2A6E"/>
+  <use href="#flag"       xlink:href="#flag"       x="172" y="68"  width="50" height="50"/>
+  <use href="#fork"       xlink:href="#fork"       x="238" y="74"  width="44" height="44"/>
+  <use href="#heart"      xlink:href="#heart"      x="286" y="90"  width="26" height="26" color="#E5392B"/>
+  <use href="#oil"        xlink:href="#oil"        x="6"   y="134" width="54" height="54"/>
+  <use href="#bun"        xlink:href="#bun"        x="70"  y="140" width="50" height="50"/>
+  <use href="#sparkle"    xlink:href="#sparkle"    x="130" y="132" width="18" height="18" color="#F7C531"/>
+  <use href="#cup"        xlink:href="#cup"        x="152" y="132" width="52" height="52"/>
+  <use href="#moka"       xlink:href="#moka"       x="214" y="128" width="54" height="54"/>
+  <use href="#bean"       xlink:href="#bean"       x="280" y="148" width="24" height="24"/>
+  <use href="#iced"       xlink:href="#iced"       x="14"  y="204" width="52" height="52"/>
+  <use href="#heart"      xlink:href="#heart"      x="76"  y="206" width="26" height="26" color="#F7C531"/>
+  <use href="#croissant"  xlink:href="#croissant"  x="108" y="196" width="58" height="58"/>
+  <use href="#rays"       xlink:href="#rays"       x="172" y="200" width="30" height="30"/>
+  <use href="#leaf"       xlink:href="#leaf"       x="204" y="196" width="44" height="44"/>
+  <use href="#sparkle"    xlink:href="#sparkle"    x="262" y="206" width="20" height="20" color="#2E2A6E"/>
+  <use href="#colosseum"  xlink:href="#colosseum"  x="10"  y="262" width="58" height="58"/>
+  <use href="#bean"       xlink:href="#bean"       x="84"  y="272" width="24" height="24"/>
+  <use href="#vespa"      xlink:href="#vespa"      x="122" y="258" width="60" height="60"/>
+  <use href="#heart"      xlink:href="#heart"      x="198" y="272" width="26" height="26" color="#E5392B"/>
+  <use href="#sparkle"    xlink:href="#sparkle"    x="238" y="268" width="18" height="18" color="#F7C531"/>
+  <use href="#cup"        xlink:href="#cup"        x="262" y="256" width="50" height="50"/>
 </svg>

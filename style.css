@@ -379,3 +379,76 @@ main { padding: 8px 16px calc(env(safe-area-inset-bottom) + 190px); max-width: 6
 /* ---------- שישי: טקסט חופשי ---------- */
 .setting-title { display: block; }
 .friday-text { min-height: 200px; resize: vertical; line-height: 1.6; font-family: 'Heebo', sans-serif; }
+
+/* ---------- ציורים מהפוסטר (doodles.svg) ---------- */
+.doodle { display: inline-block; width: 48px; height: 48px; flex-shrink: 0; }
+/* במצב כהה: הקו הכחול הופך לבהיר, והצבעים נשמרים בערך */
+[data-theme="dark"] .doodle,
+[data-theme="dark"] .top::before { filter: invert(1) hue-rotate(180deg); }
+
+/* רקע הכותרת: תבנית צבעונית וחלשה, כמו נייר העטיפה */
+.top::before {
+  -webkit-mask: none; mask: none;
+  background: url(doodles.svg) 0 0 / 300px repeat;
+  opacity: .11;
+}
+[data-theme="dark"] .top::before { opacity: .14; }
+
+/* הדמות מציצה בצד של הכותרת, עם לב, נצנוצים וקווקווים */
+.hd-mascot { position: absolute; left: 10px; bottom: 6px; width: 78px; height: 78px; transform: rotate(8deg); }
+.hd-rays   { position: absolute; left: 82px; bottom: 44px; width: 30px; height: 30px; transform: scaleX(-1); }
+.hd-heart  { position: absolute; left: 70px; top: calc(env(safe-area-inset-top) + 56px); width: 24px; height: 24px; color: var(--red); transform: rotate(-14deg); }
+.hd-spark  { position: absolute; left: 120px; top: calc(env(safe-area-inset-top) + 14px); width: 20px; height: 20px; color: var(--yellow); }
+.hd-spark2 { position: absolute; left: 22px; top: calc(env(safe-area-inset-top) + 64px); width: 14px; height: 14px; color: var(--sky); }
+.greeting, .subline { padding-left: 96px; } /* שלא יעלה על הדמות */
+
+/* כותרות של חלקים ברשימה */
+.sh-title { display: inline-flex; align-items: center; gap: 8px; }
+.sh-doodle { width: 34px; height: 34px; color: var(--yellow); }
+
+/* מצבים ריקים */
+.empty-doodle { width: 96px; height: 96px; display: block; margin: 0 auto 4px; }
+
+/* מסך פתיחה בסגנון הפוסטר: הציורים מסביב לכרטיס */
+.welcome::before { display: none; }
+.poster { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.poster .doodle { position: absolute; width: 64px; height: 64px; }
+.p-espresso  { top: 3%;  right: 6%;  width: 84px !important; height: 84px !important; }
+.p-bean1     { top: 6%;  right: 34%; width: 34px !important; height: 34px !important; }
+.p-sunglasses{ top: 4%;  left: 34%; }
+.p-leaf      { top: 3%;  left: 14%; }
+.p-mascot    { top: 10%; left: 2%;   width: 84px !important; height: 84px !important; }
+.p-flag      { top: 15%; left: 28%;  width: 52px !important; height: 52px !important; }
+.p-heart1    { top: 17%; right: 4%;  width: 34px !important; height: 34px !important; color: var(--sky); }
+.p-tiramisu  { top: 22%; right: 2%;  width: 78px !important; height: 78px !important; }
+.p-heart2    { top: 30%; left: 4%;   width: 30px !important; height: 30px !important; color: var(--red); }
+.p-fork      { top: 34%; left: 6%; }
+.p-oil       { top: 50%; right: 1%; }
+.p-cup       { top: 50%; left: 2%; }
+.p-bun       { top: 66%; right: 6%; }
+.p-moka      { top: 64%; left: 3%; }
+.p-heart3    { top: 76%; right: 30%; width: 30px !important; height: 30px !important; color: var(--yellow); }
+.p-croissant { top: 76%; left: 18%;  width: 76px !important; height: 76px !important; }
+.p-iced      { bottom: 4%; right: 6%; width: 70px !important; height: 70px !important; }
+.p-colosseum { bottom: 2%; right: 34%; width: 80px !important; height: 80px !important; }
+.p-vespa     { bottom: 3%; left: 4%;  width: 92px !important; height: 92px !important; }
+.p-spark1    { top: 12%; right: 26%; width: 22px !important; height: 22px !important; color: var(--ink); }
+.p-spark2    { top: 44%; left: 22%;  width: 18px !important; height: 18px !important; color: var(--yellow); }
+.p-spark3    { bottom: 18%; right: 22%; width: 20px !important; height: 20px !important; color: var(--ink); }
+.p-bean2     { bottom: 20%; left: 40%; width: 30px !important; height: 30px !important; }
+.p-rays      { top: 40%; right: 20%; width: 34px !important; height: 34px !important; }
+.welcome-card { z-index: 1; }
+
+/* חגיגה: וספה נוסעת + לבבות ונצנוצים */
+.ride { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 96px); right: -120px; }
+.ride .doodle { width: 110px; height: 110px; }
+.confetti span.shape { width: 22px; height: 22px; background: none; }
+.confetti span.shape .doodle { width: 22px; height: 22px; }
+/* מסך פתיחה: ציורים שהוזזו מאחורי הכרטיס אל הפסים הפנויים */
+.p-heart2 { top: 22%; left: 16%; }
+.p-oil    { top: 19%; right: 30%; width: 50px !important; height: 50px !important; }
+.p-fork   { top: 21%; left: 44%; width: 44px !important; height: 44px !important; }
+.p-cup    { top: 74%; right: 4%; left: auto; }
+.p-bun    { top: 75%; left: 42%; right: auto; width: 56px !important; height: 56px !important; }
+.p-moka   { top: auto; bottom: 15%; left: 2%; }
+.p-bean2  { bottom: 11%; left: 30%; }

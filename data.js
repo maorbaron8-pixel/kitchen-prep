@@ -42,6 +42,8 @@ const PREPS = [
   { name: 'סלט ביצים', unit: 'ביצים', regular: 50, thursday: '2 סירים', step: 10 },
   { name: 'אגס לחתוך', regular: NO_QTY, thursday: NO_QTY },
   { name: 'סלסה בצל ירוק', regular: NO_QTY, thursday: NO_QTY, days: [0, 2, 4] },
+  // רומנה: ברשימות של שני עד שישי (בשישי נכנסת לרשימה לצד הטקסט החופשי)
+  { name: 'רומנה', regular: NO_QTY, thursday: NO_QTY, days: [1, 2, 3, 4, 5] },
 ];
 
 // משימות קבועות, כל יום
@@ -52,6 +54,9 @@ const FIXED_TASKS = [
   'למלא שמן עבודה + סרוויס',
   'למלא סקוויזרים: קיסר, שמן חריף, וינגרט',
 ];
+
+// משימות קבועות לרשימה של שישי (בשישי רק אופים)
+const FRIDAY_TASKS = ['לאפות לחם', 'עוגיות'];
 
 // ניקיון לפי היום (של מחר). המפתח = מספר היום
 const CLEANING = {
