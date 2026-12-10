@@ -565,3 +565,34 @@ main { padding: 8px 16px calc(env(safe-area-inset-bottom) + 190px); max-width: 6
 .sn-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .toast { bottom: calc(env(safe-area-inset-bottom) + 176px); width: max-content; }
 .toast span { white-space: nowrap; }
+
+/* ---------- אזור תחתון אחד (באג 11): "סיימתי לספור" + לשוניות על רקע אטום ---------- */
+.dock {
+  position: fixed; z-index: 10;
+  left: 0; right: 0; bottom: 0;
+  display: grid; gap: 10px;
+  padding: 12px 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: var(--paper);                 /* אטום: הכרטיסים לא מציצים */
+  border-top: 1.5px solid var(--line);
+  box-shadow: 0 -10px 24px -14px rgba(27, 24, 70, .35);
+}
+.dock > * { width: 100%; max-width: 616px; margin: 0 auto; }
+.dock-cta { margin-top: 0; }
+.tabbar {
+  position: static;
+  left: auto; right: auto; bottom: auto;
+  background: var(--surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
+}
+/* הרשימה נגמרת מעל האזור התחתון, בכל גובה שלו */
+main { padding-bottom: calc(var(--dock-h, 170px) + 24px); }
+.toast { bottom: calc(var(--dock-h, 170px) + 14px); }
+.ride { bottom: calc(var(--dock-h, 170px) + 8px); }
+
+/* "0 ל׳": היחידה ליד המספר, לא מתחתיו */
+.value { white-space: nowrap; min-width: 4.2rem; }
+.value small { display: inline; font-size: .8rem; margin: 0; font-weight: 600; }
+
+/* באג 12: החלונית לא גבוהה מהמסך הגלוי, ונגללת מבפנים אם צריך */
+.sheet { max-height: calc(100dvh - 12px); overflow-y: auto; overscroll-behavior: contain; }

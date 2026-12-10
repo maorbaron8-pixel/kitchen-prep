@@ -6,7 +6,12 @@ const DEFAULT_STEP = 0.5; // לחיצה על + / − = חצי ליטר, אלא �
 // ---------- 1. איזה יום היום, ולאיזה יום סופרים ----------
 // לבדיקה: ?day=5 מעמיד פנים שהיום שישי (0 = ראשון ... 6 = שבת)
 const forcedDay = new URLSearchParams(location.search).get('day');
-const realNow = new Date();
+// משמרת שנגמרת אחרי חצות: עד 04:00 בלילה זה עדיין "אתמול"
+const DAY_START_HOUR = 4;
+const workDay = d => d.getHours() < DAY_START_HOUR
+  ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, d.getHours(), d.getMinutes())
+  : d;
+const realNow = workDay(new Date());
 const now = forcedDay === null ? realNow : new Date(
   realNow.getFullYear(), realNow.getMonth(),
   realNow.getDate() + ((Number(forcedDay) - realNow.getDay() + 7) % 7), // היום הקרוב עם היום המבוקש
@@ -25,8 +30,14 @@ const targetKey = tomorrow === 4 ? 'thursday' : 'regular'; // סופרים לח�
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const dateKey = dayKey(now);
 function load(name) {
-  const saved = localStorage.getItem(`${name}-${dateKey}`);
-  return saved ? JSON.parse(saved) : {};
+  // אם מה שנשמר בטלפון נפגם, מתחילים נקי במקום לקרוס
+  try {
+    const saved = localStorage.getItem(`${name}-${dateKey}`);
+    const data = saved ? JSON.parse(saved) : {};
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
 }
 function save(name, value) {
   localStorage.setItem(`${name}-${dateKey}`, JSON.stringify(value));
@@ -40,6 +51,8 @@ const fridayText = () => localStorage.getItem(`friday-${dateKey}`) || ''; // ה�
 // ---------- 3. עזרים קטנים ----------
 const fmt = n => String(Math.round(n * 10) / 10); // 7.50000001 → 7.5
 const $ = id => document.getElementById(id);
+// טקסט שנכנס ל-HTML: הופך < > & " לתווים בטוחים, כדי ש"<2 ל׳" או "a & b" לא ישברו את הדף
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // ציור מהפוסטר (doodles.svg), למשל doodle('vespa')
 const doodle = (id, cls = '') => `<svg class="doodle ${cls}" aria-hidden="true"><use href="doodles.svg#${id}"/></svg>`;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,13 +67,14 @@ function targetFor(prep) {
 // ---------- 4. שם וברכה ----------
 function greetingWord() {
   const h = new Date().getHours();
+  if (h < DAY_START_HOUR) return 'ערב טוב'; // אחרי חצות, עוד באותה משמרת
   if (h < 12) return 'בוקר טוב';
   if (h < 18) return 'צהריים טובים';
   return 'ערב טוב';
 }
 function greetingEmoji() {
   const h = new Date().getHours();
-  return h < 12 ? '☕' : h < 18 ? '🥪' : '🌙';
+  return h < DAY_START_HOUR ? '🌙' : h < 12 ? '☕' : h < 18 ? '🥪' : '🌙';
 }
 function renderHeader() {
   const name = localStorage.getItem('name') || '';
@@ -128,19 +142,19 @@ function renderCount() {
     card.className = 'card count-card';
     card.innerHTML = `
       <div class="cc-info">
-        <h3 class="cc-name">${prep.name}</h3>
+        <h3 class="cc-name">${esc(prep.name)}</h3>
         <p class="cc-meta">
-          <span>יעד ${target} ${prep.unit}</span>
+          <span>יעד ${target} ${esc(prep.unit)}</span>
           <span class="pill need-pill"></span>
           ${prep.pass ? '<span class="pill pill-pass">+ פס</span>' : ''}
         </p>
       </div>
       <div class="stepper">
-        <button class="step-btn plus" type="button" aria-label="הוסף ${fmt(step)} ${prep.unit}, ${prep.name}">
+        <button class="step-btn plus" type="button" aria-label="הוסף ${fmt(step)} ${esc(prep.unit)}, ${esc(prep.name)}">
           <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
         </button>
         <output class="value" aria-live="polite"></output>
-        <button class="step-btn minus" type="button" aria-label="הורד ${fmt(step)} ${prep.unit}, ${prep.name}">
+        <button class="step-btn minus" type="button" aria-label="הורד ${fmt(step)} ${esc(prep.unit)}, ${esc(prep.name)}">
           <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
         </button>
       </div>`;
@@ -153,7 +167,7 @@ function renderCount() {
     function paint() {
       const left = counts[prep.name] || 0;
       const need = target - left;
-      valueEl.innerHTML = `${fmt(left)}<small>${prep.unit}</small>`;
+      valueEl.innerHTML = `${fmt(left)}<small> ${esc(prep.unit)}</small>`; // "0 ל׳": היחידה ליד המספר
       valueEl.setAttribute('aria-label', `נשאר ${fmt(left)} ${prep.unit}`);
       needEl.className = 'pill ' + (need > 0 ? 'pill-need' : 'pill-ok');
       needEl.textContent = need > 0 ? `להכין ${fmt(need)}` : '✓ יש מספיק';
@@ -231,14 +245,27 @@ function buildList() {
 // שורה כטקסט פשוט: "איולי לימון: 1 ל׳ + פס"
 const itemText = it => `${it.name}${it.qty ? ': ' + it.qty : ''}${it.pass ? ' + פס' : ''}`;
 
+// מפתח לסימון וי. שורה ראשונה = הטקסט שלה; שורה זהה נוספת = "טקסט#2", "#3"...
+// ככה שתי שורות "לאפות לחם" לא מסומנות יחד
+function withKeys(list) {
+  const seen = {};
+  const tag = items => items.map(it => {
+    const t = itemText(it);
+    seen[t] = (seen[t] || 0) + 1;
+    return { ...it, key: seen[t] === 1 ? t : `${t}#${seen[t]}` };
+  });
+  return { preps: tag(list.preps), fixed: tag(list.fixed), cleaning: tag(list.cleaning) };
+}
+
 // ---------- 7. מסך רשימה ----------
 let celebrated = false;
 
 function renderList() {
-  const list = buildList();
+  const list = withKeys(buildList());
   $('list-title').textContent = noCountToday ? 'שבת' : `רשימה ליום ${DAY_NAMES[tomorrow]}`;
   const box = $('prep-list');
   box.innerHTML = '';
+  $('day-notes').innerHTML = ''; // מנקים הערות ישנות לפני כל בנייה
   if (noCountToday) {
     box.innerHTML = `<div class="card empty">${doodle('vespa', 'empty-doodle')}
       <p class="empty-title">היום שבת, אין רשימה</p><p class="empty-text">שבת שלום! הרשימה לראשון נבנית ביום שישי.</p></div>`;
@@ -251,6 +278,7 @@ function renderList() {
   if (fridayTomorrow && !fridayLines().length) {
     box.innerHTML = `<div class="card empty">${doodle('croissant', 'empty-doodle')}
       <p class="empty-title">עוד לא כתבת הכנות לשישי</p><p class="empty-text">בלשונית "ספירה" כותבים שורה לכל הכנה.</p></div>`;
+    renderDayNotes(); // הערות לשישי עדיין רלוונטיות
     $('share-btn').hidden = true;
     document.querySelector('.progress').hidden = true;
     return;
@@ -266,18 +294,18 @@ function renderList() {
 function addSection(box, title, items, icon) {
   const head = document.createElement('h3');
   head.className = 'section-head';
-  const done = items.filter(it => checks[itemText(it)]).length;
+  const done = items.filter(it => checks[it.key]).length;
   head.innerHTML = `<span class="sh-title">${doodle(icon, 'sh-doodle')}${title}</span><span class="section-count">${done} / ${items.length}</span>`;
   box.appendChild(head);
 
   items.forEach(it => {
-    const key = itemText(it);
+    const key = it.key;
     const row = document.createElement('label'); // label: לחיצה על כל השורה מסמנת וי
     row.className = 'card check-row';
     row.innerHTML = `
       <input type="checkbox">
       <span class="checkmark" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
-      <span class="cr-text"><b>${it.name}</b>${it.qty ? ` <span class="qty">${it.qty}</span>` : ''}${it.pass ? ' <span class="pill pill-pass">+ פס</span>' : ''}</span>`;
+      <span class="cr-text"><b>${esc(it.name)}</b>${it.qty ? ` <span class="qty">${esc(it.qty)}</span>` : ''}${it.pass ? ' <span class="pill pill-pass">+ פס</span>' : ''}</span>`;
     const cb = row.querySelector('input');
     cb.checked = !!checks[key];
     row.classList.toggle('done', cb.checked);
@@ -291,7 +319,7 @@ function addSection(box, title, items, icon) {
           [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }],
           { duration: 280, easing: 'ease-out' });
       }
-      const d = items.filter(x => checks[itemText(x)]).length;
+      const d = items.filter(x => checks[x.key]).length;
       head.querySelector('.section-count').textContent = `${d} / ${items.length}`;
       updateProgress();
     };
@@ -300,8 +328,8 @@ function addSection(box, title, items, icon) {
 }
 
 function allRows() {
-  const l = buildList();
-  return [...l.preps, ...l.fixed, ...l.cleaning].map(itemText);
+  const l = withKeys(buildList());
+  return [...l.preps, ...l.fixed, ...l.cleaning].map(it => it.key);
 }
 // כמה שורות יש וכמה סומנו (כולל הערות)
 function progressCounts() {
@@ -422,6 +450,21 @@ const TABS = ['count', 'list', 'dash', 'settings'];
 let current = 'count';
 let navToken = 0;
 
+// מצב סופי בטוח: רק המסך הנוכחי מוצג, ובלי אנימציה שנשארה תקועה באמצע
+// "סיימתי לספור" רק במסך הספירה (ולא בשבת). המרווח בתחתית הרשימה = גובה האזור התחתון
+function updateDock() {
+  $('to-list-btn').hidden = current !== 'count' || noCountToday;
+  document.documentElement.style.setProperty('--dock-h', $('dock').offsetHeight + 'px');
+}
+
+function settleScreens() {
+  document.querySelectorAll('.screen').forEach(s => {
+    const show = s.id === 'screen-' + current;
+    if (!show) s.getAnimations().forEach(a => a.cancel());
+    s.hidden = !show;
+  });
+}
+
 async function go(name) {
   if (name === current) { window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); return; }
   const from = $('screen-' + current);
@@ -437,6 +480,7 @@ async function go(name) {
     else t.removeAttribute('aria-current');
   });
   if (name === 'list') renderList();
+  updateDock();
 
   if (!reduceMotion()) {
     from.getAnimations().forEach(a => a.cancel());
@@ -451,11 +495,13 @@ async function go(name) {
   window.scrollTo(0, 0);
 
   if (!reduceMotion()) {
-    to.animate(
+    to.getAnimations().forEach(a => a.cancel());
+    await to.animate(
       [{ opacity: 0, transform: `translateX(${-36 * dir}px)` }, { opacity: 1, transform: 'translateX(0)' }],
       { duration: 280, easing: 'cubic-bezier(.2, .8, .2, 1)' }
-    );
+    ).finished.catch(() => {});
   }
+  if (token === navToken) settleScreens(); // תמיד לסיים עם המסך הנכון גלוי
 }
 
 document.querySelectorAll('.tab').forEach(t => { t.onclick = () => go(t.dataset.screen); });
@@ -484,14 +530,21 @@ document.querySelectorAll('[data-theme-choice]').forEach(b => {
 });
 
 // ---------- 12. שיתוף + הפעלה ----------
-$('share-btn').onclick = () => {
-  location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText());
+// חלון השיתוף של הטלפון (וואטסאפ, הודעה...), והאפליקציה נשארת פתוחה מאחור.
+// אין חלון שיתוף? פותחים את וואטסאפ בלשונית חדשה.
+$('share-btn').onclick = async () => {
+  const text = shareText();
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; } // ביטלו את השיתוף: לא עושים כלום
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 };
 
 // חוזרים לאפליקציה אחרי זמן: מעדכנים ברכה, ואם התחיל יום חדש, טוענים מחדש
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (dayKey(new Date()) !== dayKey(realNow)) location.reload(); // התחיל יום אמיתי חדש
+  if (dayKey(workDay(new Date())) !== dayKey(realNow)) location.reload(); // התחיל יום עבודה חדש (אחרי 04:00)
   else renderHeader();
 });
 
@@ -573,7 +626,8 @@ function openNoteSheet(note = null) {
   $('note-sheet-title').textContent = note ? 'עריכת הערה' : `הערה ${noteDayLabel}`;
   $('note-text').value = note ? note.text : '';
   $('note-date').value = note ? (note.date || note.from) : isoDate(noteDate);
-  $('note-date').min = isoDate(now);
+  // הערה חדשה: לא לתאריך שעבר. עריכה של הערה ישנה/חוזרת: בלי הגבלה, אחרת השמירה נחסמת
+  if (note) $('note-date').removeAttribute('min'); else $('note-date').min = isoDate(now);
   $('note-repeat').checked = !!note && note.weekday !== null;
   $('note-delete').hidden = !note;
   updateSheetDay();
@@ -595,6 +649,23 @@ async function closeNoteSheet() {
   }
   sheet.close();
 }
+
+// מקלדת באייפון: מעלים את החלונית מעל המקלדת ומקטינים אותה לחלק הגלוי של המסך
+function fitSheetToKeyboard() {
+  const sheet = $('note-sheet');
+  const vv = window.visualViewport;
+  if (!sheet.open || !vv) return;
+  const hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); // כמה מהמסך המקלדת מכסה
+  sheet.style.marginBottom = hidden + 'px';
+  sheet.style.maxHeight = (vv.height - 12) + 'px';
+  const focused = document.activeElement;
+  if (focused && sheet.contains(focused)) focused.scrollIntoView({ block: 'nearest' });
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', fitSheetToKeyboard);
+  visualViewport.addEventListener('scroll', fitSheetToKeyboard);
+}
+$('note-sheet').addEventListener('close', () => { $('note-sheet').style.marginBottom = ''; $('note-sheet').style.maxHeight = ''; });
 
 $('note-date').oninput = updateSheetDay;
 $('note-cancel').onclick = closeNoteSheet;
@@ -632,7 +703,8 @@ $('note-delete').onclick = () => {
   refreshNotes();
   toast('ההערה נמחקה', 5000, {
     label: 'בטל',
-    fn: () => { notes.splice(index, 0, note); saveNotes(notes); refreshNotes(); },
+    // מחזירים לסוף (אינדקס ישן כבר לא נכון אם בינתיים נוספה/נמחקה הערה). לא מחזירים פעמיים.
+    fn: () => { if (!notes.includes(note)) notes.push(note); saveNotes(notes); refreshNotes(); },
   });
 };
 
@@ -644,4 +716,6 @@ applyTheme(localStorage.getItem('theme') || 'light');
 renderHeader();
 renderCount();
 renderNotesChip();
+updateDock();
+new ResizeObserver(updateDock).observe($('dock')); // גודל טקסט / סיבוב מסך משנים את הגובה
 setupWelcome();
