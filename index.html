@@ -130,14 +130,10 @@
       </button>
     </section>
 
-    <!-- מסך 3: דאשבורד (נבנה בחלק הבא) -->
+    <!-- מסך 3: דאשבורד. dashboard.js ממלא את התוכן -->
     <section id="screen-dash" class="screen" aria-labelledby="t-dash" hidden>
       <h2 id="t-dash" class="screen-title">דאשבורד</h2>
-      <div class="card empty">
-        <svg class="doodle empty-doodle" aria-hidden="true"><use href="doodles.svg#espresso"/></svg>
-        <p class="empty-title">בקרוב כאן</p>
-        <p class="empty-text">היסטוריה של 14 יום, תובנות על היעדים, ויומן של כל שינוי.</p>
-      </div>
+      <div id="dash-body"></div>
     </section>
 
     <!-- מסך 4: הגדרות -->
@@ -224,6 +220,8 @@
   <!-- הסדר חשוב: קודם הנתונים, אחר כך הקוד שמשתמש בהם -->
   <script src="data.js"></script>
   <script src="notes.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
+  <script src="dashboard.js"></script>
 </body>
 </html>

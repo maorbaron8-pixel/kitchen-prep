@@ -178,6 +178,7 @@ function renderCount() {
       const next = Math.max(0, (counts[prep.name] || 0) + step * dir);
       counts[prep.name] = next;
       save('counts', counts);
+      recordToday();
       paint();
       buzz();
       if (!reduceMotion()) {
@@ -206,7 +207,7 @@ function renderFridayInput(box) {
     </div>`;
   const ta = $('friday-text');
   ta.value = fridayText();
-  ta.oninput = () => localStorage.setItem(`friday-${dateKey}`, ta.value);
+  ta.oninput = () => { localStorage.setItem(`friday-${dateKey}`, ta.value); recordToday(); };
   $('to-list-btn').firstChild.textContent = 'סיימתי, לרשימה ';
 }
 
@@ -255,6 +256,24 @@ function withKeys(list) {
     return { ...it, key: seen[t] === 1 ? t : `${t}#${seen[t]}` };
   });
   return { preps: tag(list.preps), fixed: tag(list.fixed), cleaning: tag(list.cleaning) };
+}
+
+// ---------- 6ב. רישום היום ליומן (history.js) ----------
+// נקרא אחרי כל ספירה / וי / טקסט לשישי. במצב בדיקה (?day=) לא רושמים, כדי לא ללכלך את ההיסטוריה
+function recordToday() {
+  if (noCountToday || forcedDay !== null) return;
+  const targets = {};
+  PREPS.forEach(p => { const t = targetFor(p); if (typeof t === 'number') targets[p.name] = t; });
+  const { total, done } = progressCounts();
+  recordDay({
+    workDate: isoDate(now),
+    listDate: isoDate(listDate),
+    counted: { ...counts },
+    targets: fridayTomorrow ? {} : targets,
+    needs: buildList().preps.filter(it => it.qty).map(it => ({ name: it.name, qty: it.qty })),
+    total, done,
+    notes: dayNotes().length,
+  });
 }
 
 // ---------- 7. מסך רשימה ----------
@@ -312,6 +331,7 @@ function addSection(box, title, items, icon) {
     cb.onchange = () => {
       checks[key] = cb.checked;
       save('checks', checks);
+      recordToday();
       row.classList.toggle('done', cb.checked);
       buzz(cb.checked ? 15 : 8);
       if (cb.checked && !reduceMotion()) {
@@ -480,6 +500,7 @@ async function go(name) {
     else t.removeAttribute('aria-current');
   });
   if (name === 'list') renderList();
+  if (name === 'dash') renderDashboard(); // dashboard.js
   updateDock();
 
   if (!reduceMotion()) {
@@ -573,6 +594,7 @@ function renderDayNotes() {
     cb.onchange = () => {
       toggleNoteDone(note, listDate);
       saveNotes(notes);
+      recordToday();
       card.classList.toggle('done', cb.checked);
       buzz(cb.checked ? 15 : 8);
       updateProgress();
