@@ -94,6 +94,10 @@
     <section id="screen-count" class="screen" aria-labelledby="t-count">
       <h2 id="t-count" class="screen-title">מה נשאר במקרר?</h2>
       <p class="hint">כל לחיצה על + או − = חצי ליטר (בביצים: 10)</p>
+      <div class="note-bar">
+        <button class="note-btn" type="button" data-open-note>📝 <span class="note-btn-label">הערה למחר</span></button>
+        <button id="count-notes-chip" class="notes-chip" type="button" hidden></button>
+      </div>
       <div id="count-list" class="cards"></div>
       <button id="to-list-btn" class="btn btn-primary sticky-cta" type="button">
         סיימתי לספור, לרשימה
@@ -104,6 +108,11 @@
     <!-- מסך 2: רשימה למחר -->
     <section id="screen-list" class="screen" aria-labelledby="list-title" hidden>
       <h2 id="list-title" class="screen-title">רשימה למחר</h2>
+      <div class="note-bar">
+        <button class="note-btn" type="button" data-open-note>📝 <span class="note-btn-label">הערה למחר</span></button>
+      </div>
+      <!-- הערות של יום הרשימה: פתקים צהובים בראש -->
+      <div id="day-notes" class="day-notes"></div>
       <div class="progress">
         <p id="progress-text" class="progress-text"></p>
         <div class="progress-track" role="progressbar" id="progress-bar-wrap" aria-valuemin="0">
@@ -172,12 +181,39 @@
     </button>
   </nav>
 
+  <!-- חלונית הערה: נפתחת מלמטה -->
+  <dialog id="note-sheet" class="sheet" aria-labelledby="note-sheet-title">
+    <form id="note-form" class="sheet-body">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <h2 id="note-sheet-title" class="sheet-title">הערה חדשה</h2>
+      <label for="note-text" class="sr-only">מה צריך לזכור?</label>
+      <textarea id="note-text" class="text-input" rows="3" maxlength="200" required
+        placeholder="למשל: אירוע 40 איש, כפול פריטטה"></textarea>
+      <div class="sheet-row">
+        <label for="note-date" class="sheet-label">ליום</label>
+        <input id="note-date" class="text-input date-input" type="date" required>
+        <span id="note-day-name" class="sheet-dayname"></span>
+      </div>
+      <label class="switch-row">
+        <input id="note-repeat" type="checkbox" role="switch">
+        <span class="switch" aria-hidden="true"></span>
+        <span id="note-repeat-label">חוזר כל שבוע</span>
+      </label>
+      <button class="btn btn-primary" type="submit">שמור הערה</button>
+      <div class="sheet-actions">
+        <button id="note-cancel" class="btn btn-secondary" type="button">ביטול</button>
+        <button id="note-delete" class="btn btn-danger" type="button" hidden>מחק הערה</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- הודעה קופצת קטנה (למשל "כל הכבוד!") וקונפטי -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
 
   <!-- הסדר חשוב: קודם הנתונים, אחר כך הקוד שמשתמש בהם -->
   <script src="data.js"></script>
+  <script src="notes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

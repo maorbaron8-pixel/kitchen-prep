@@ -12,6 +12,8 @@ const tomorrow = forcedDay !== null ? Number(forcedDay) : (today + 1) % 7;
 const fridayTomorrow = tomorrow === 5;  // מחר שישי: טקסט חופשי במקום ספירה
 const noPrepTomorrow = tomorrow === 6;  // מחר שבת: אין הכנות
 const targetKey = tomorrow === 4 ? 'thursday' : 'regular'; // מחר חמישי: יעדי חמישי
+// התאריך של יום הרשימה (מחר, או היום המדומה ב-?day=)
+const listDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (((tomorrow - today + 7) % 7) || 7), 12);
 
 // ---------- 2. שמירה בטלפון (כל יום מתחיל נקי) ----------
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -25,6 +27,8 @@ function save(name, value) {
 }
 const counts = load('counts'); // כמה נשאר מכל הכנה. { 'טונה': 1.5, ... }
 const checks = load('checks'); // אילו שורות סומנו בוי
+let notes = loadNotes();                                  // כל ההערות (notes.js)
+const dayNotes = () => noPrepTomorrow ? [] : notesForDate(notes, listDate); // ההערות של יום הרשימה
 const fridayText = () => localStorage.getItem(`friday-${dateKey}`) || ''; // הטקסט החופשי לשישי
 
 // ---------- 3. עזרים קטנים ----------
@@ -245,6 +249,7 @@ function renderList() {
     document.querySelector('.progress').hidden = true;
     return;
   }
+  renderDayNotes();
   addSection(box, 'הכנות', list.preps, 'croissant');
   if (list.fixed.length) addSection(box, 'קבוע', list.fixed, 'bun');
   if (list.cleaning.length) addSection(box, 'ניקיון', list.cleaning, 'sparkle');
@@ -292,23 +297,31 @@ function allRows() {
   const l = buildList();
   return [...l.preps, ...l.fixed, ...l.cleaning].map(itemText);
 }
-function allDone() {
+// כמה שורות יש וכמה סומנו (כולל הערות)
+function progressCounts() {
   const rows = allRows();
-  return rows.length > 0 && rows.every(k => checks[k]);
+  const dn = dayNotes();
+  return {
+    total: rows.length + dn.length,
+    done: rows.filter(k => checks[k]).length + dn.filter(n => isNoteDone(n, listDate)).length,
+  };
+}
+function allDone() {
+  const { total, done } = progressCounts();
+  return total > 0 && done === total;
 }
 
 function updateProgress() {
-  const rows = allRows();
-  const done = rows.filter(k => checks[k]).length;
-  const pct = rows.length ? Math.round(done / rows.length * 100) : 0;
-  $('progress-text').textContent = done === rows.length && rows.length
+  const { total, done } = progressCounts();
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $('progress-text').textContent = done === total && total
     ? 'הכול מוכן! 🎉'
-    : `${done} מתוך ${rows.length} בוצעו`;
+    : `${done} מתוך ${total} בוצעו`;
   $('progress-bar').style.width = pct + '%';
   const wrap = $('progress-bar-wrap');
-  wrap.setAttribute('aria-valuemax', rows.length);
+  wrap.setAttribute('aria-valuemax', total);
   wrap.setAttribute('aria-valuenow', done);
-  wrap.setAttribute('aria-label', `${done} מתוך ${rows.length} בוצעו`);
+  wrap.setAttribute('aria-label', `${done} מתוך ${total} בוצעו`);
 
   const finished = allDone();
   if (finished && !celebrated) celebrate();
@@ -316,9 +329,21 @@ function updateProgress() {
 }
 
 // ---------- 8. חגיגה ----------
-function toast(text, ms = 2800) {
+// action (לא חובה): { label: 'בטל', fn: () => ... } — כפתור בתוך ההודעה
+function toast(text, ms = 2800, action) {
   const t = $('toast');
-  t.textContent = text;
+  t.textContent = '';
+  const span = document.createElement('span');
+  span.textContent = text;
+  t.appendChild(span);
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast-action';
+    b.textContent = action.label;
+    b.onclick = () => { action.fn(); t.hidden = true; clearTimeout(toast.timer); };
+    t.appendChild(b);
+  }
   t.hidden = false;
   if (!reduceMotion()) t.animate([{ opacity: 0, transform: 'translate(-50%, 12px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 250, easing: 'ease-out' });
   clearTimeout(toast.timer);
@@ -366,14 +391,16 @@ function celebrate() {
 // ---------- 9. שיתוף בוואטסאפ (אותו טקסט כמו בשלב 1) ----------
 function shareText() {
   const l = buildList();
+  const noteLines = dayNotes().map(n => '📝 ' + n.text); // הערות היום, ראשונות
   if (fridayTomorrow) {
     return [
-      `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`, ...l.preps.map(it => '• ' + itemText(it)),
+      `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`, ...noteLines, ...l.preps.map(it => '• ' + itemText(it)),
       '', '*קבוע:*', ...l.fixed.map(it => '• ' + itemText(it)),
     ].join('\n');
   }
   return [
     `*הכנות ליום ${DAY_NAMES[tomorrow]}:*`,
+    ...noteLines,
     ...l.preps.map(it => '• ' + itemText(it)),
     '',
     '*קבוע:*',
@@ -462,7 +489,153 @@ document.addEventListener('visibilitychange', () => {
   else renderHeader();
 });
 
+// ---------- 13. הערות לכל יום ----------
+// מחר שבת? ההערה החדשה הולכת ליום ראשון (שישי משאירים הערה לראשון)
+const noteDate = noPrepTomorrow ? new Date(listDate.getFullYear(), listDate.getMonth(), listDate.getDate() + 1, 12) : listDate;
+const noteDayLabel = `ליום ${DAY_NAMES[noteDate.getDay()]}`;
+
+// פתקים צהובים בראש הרשימה
+function renderDayNotes() {
+  const box = $('day-notes');
+  box.innerHTML = '';
+  dayNotes().forEach(note => {
+    const done = isNoteDone(note, listDate);
+    const card = document.createElement('div');
+    card.className = 'sticky-note' + (done ? ' done' : '');
+
+    const label = document.createElement('label');
+    label.className = 'sn-check';
+    label.innerHTML = `<input type="checkbox">
+      <span class="checkmark" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+      <span class="sn-body"><span class="sn-text"></span></span>`;
+    label.querySelector('.sn-text').textContent = note.text; // textContent: מה שהמשתמש כתב לא הופך לקוד
+    const cb = label.querySelector('input');
+    cb.checked = done;
+    cb.onchange = () => {
+      toggleNoteDone(note, listDate);
+      saveNotes(notes);
+      card.classList.toggle('done', cb.checked);
+      buzz(cb.checked ? 15 : 8);
+      updateProgress();
+    };
+    if (note.weekday !== null) { // הערה שחוזרת: תווית קטנה מתחת לטקסט
+      const tag = document.createElement('span');
+      tag.className = 'sn-tag';
+      tag.textContent = `🔁 כל ${DAY_NAMES[note.weekday]}`;
+      label.querySelector('.sn-body').appendChild(tag);
+    }
+    card.appendChild(label);
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'sn-edit';
+    edit.setAttribute('aria-label', 'ערוך הערה: ' + note.text);
+    edit.textContent = '✏️';
+    edit.onclick = () => openNoteSheet(note);
+    card.appendChild(edit);
+
+    box.appendChild(card);
+  });
+}
+
+// "📝 2 הערות ליום שני" במסך הספירה
+function renderNotesChip() {
+  const n = dayNotes().length;
+  const chip = $('count-notes-chip');
+  chip.hidden = n === 0;
+  chip.textContent = n === 1 ? `📌 הערה אחת ${noteDayLabel}` : `📌 ${n} הערות ${noteDayLabel}`;
+}
+
+function refreshNotes() {
+  renderNotesChip();
+  if (current === 'list') { renderDayNotes(); updateProgress(); }
+}
+
+// החלונית
+let editingNote = null;
+
+function updateSheetDay() {
+  const iso = $('note-date').value;
+  if (!iso) return;
+  const day = DAY_NAMES[parseIso(iso).getDay()];
+  $('note-day-name').textContent = `יום ${day}`;
+  $('note-repeat-label').textContent = `חוזר כל שבוע, כל ${day}`;
+}
+
+function openNoteSheet(note = null) {
+  editingNote = note;
+  $('note-sheet-title').textContent = note ? 'עריכת הערה' : `הערה ${noteDayLabel}`;
+  $('note-text').value = note ? note.text : '';
+  $('note-date').value = note ? (note.date || note.from) : isoDate(noteDate);
+  $('note-date').min = isoDate(now);
+  $('note-repeat').checked = !!note && note.weekday !== null;
+  $('note-delete').hidden = !note;
+  updateSheetDay();
+  const sheet = $('note-sheet');
+  sheet.showModal();
+  if (!reduceMotion()) {
+    sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
+      { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
+  setTimeout(() => $('note-text').focus(), 50);
+}
+
+async function closeNoteSheet() {
+  const sheet = $('note-sheet');
+  if (!sheet.open) return;
+  if (!reduceMotion()) {
+    await sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }],
+      { duration: 220, easing: 'ease-in' }).finished.catch(() => {});
+  }
+  sheet.close();
+}
+
+$('note-date').oninput = updateSheetDay;
+$('note-cancel').onclick = closeNoteSheet;
+// לחיצה על הרקע הכהה מסביב סוגרת
+$('note-sheet').onclick = e => { if (e.target === $('note-sheet')) closeNoteSheet(); };
+$('note-sheet').oncancel = e => { e.preventDefault(); closeNoteSheet(); }; // מקש Esc
+
+$('note-form').onsubmit = e => {
+  e.preventDefault();
+  const text = $('note-text').value.trim();
+  const iso = $('note-date').value;
+  if (!text || !iso) return;
+  const repeat = $('note-repeat').checked;
+  if (editingNote) {
+    const fresh = makeNote(text, iso, repeat);
+    Object.assign(editingNote, { text: fresh.text, date: fresh.date, weekday: fresh.weekday, from: fresh.from });
+  } else {
+    notes.push(makeNote(text, iso, repeat));
+  }
+  saveNotes(notes);
+  buzz(15);
+  closeNoteSheet();
+  refreshNotes();
+  toast(editingNote ? 'ההערה עודכנה ✓' : 'ההערה נשמרה ✓', 1800);
+};
+
+// מחיקה בלי "בטוח?": מוחקים מיד, ו"בטל" למשך 5 שניות
+$('note-delete').onclick = () => {
+  const note = editingNote;
+  const index = notes.indexOf(note);
+  if (index < 0) return;
+  notes.splice(index, 1);
+  saveNotes(notes);
+  closeNoteSheet();
+  refreshNotes();
+  toast('ההערה נמחקה', 5000, {
+    label: 'בטל',
+    fn: () => { notes.splice(index, 0, note); saveNotes(notes); refreshNotes(); },
+  });
+};
+
+document.querySelectorAll('[data-open-note]').forEach(b => { b.onclick = () => openNoteSheet(); });
+document.querySelectorAll('.note-btn-label').forEach(el => { el.textContent = `הערה ${noteDayLabel}`; });
+$('count-notes-chip').onclick = () => go('list');
+
 applyTheme(localStorage.getItem('theme') || 'light');
 renderHeader();
 renderCount();
+renderNotesChip();
 setupWelcome();
