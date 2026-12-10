@@ -3,17 +3,23 @@
 
 const DEFAULT_STEP = 0.5; // לחיצה על + / − = חצי ליטר, אלא אם בהכנה כתוב step אחר
 
-// ---------- 1. איזה יום היום ומחר ----------
-const now = new Date();
-const today = now.getDay();
-// לבדיקה: ?day=1 מעמיד פנים שמחר יום שני
+// ---------- 1. איזה יום היום, ולאיזה יום סופרים ----------
+// לבדיקה: ?day=5 מעמיד פנים שהיום שישי (0 = ראשון ... 6 = שבת)
 const forcedDay = new URLSearchParams(location.search).get('day');
-const tomorrow = forcedDay !== null ? Number(forcedDay) : (today + 1) % 7;
-const fridayTomorrow = tomorrow === 5;  // מחר שישי: טקסט חופשי במקום ספירה
-const noPrepTomorrow = tomorrow === 6;  // מחר שבת: אין הכנות
-const targetKey = tomorrow === 4 ? 'thursday' : 'regular'; // מחר חמישי: יעדי חמישי
-// התאריך של יום הרשימה (מחר, או היום המדומה ב-?day=)
-const listDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (((tomorrow - today + 7) % 7) || 7), 12);
+const realNow = new Date();
+const now = forcedDay === null ? realNow : new Date(
+  realNow.getFullYear(), realNow.getMonth(),
+  realNow.getDate() + ((Number(forcedDay) - realNow.getDay() + 7) % 7), // היום הקרוב עם היום המבוקש
+  realNow.getHours(), realNow.getMinutes());
+const today = now.getDay();
+
+// יום הרשימה: בדרך כלל מחר. בשישי סופרים לראשון (בשבת סגור). בשבת עצמה לא סופרים.
+const noCountToday = today === 6;                     // היום שבת: לא סופרים
+const daysAhead = today === 5 ? 2 : 1;                // שישי → ראשון, כל השאר → מחר
+const listDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, 12);
+const tomorrow = listDate.getDay();                   // השם נשאר "tomorrow": היום שאליו סופרים
+const fridayTomorrow = tomorrow === 5;                // סופרים לשישי: טקסט חופשי
+const targetKey = tomorrow === 4 ? 'thursday' : 'regular'; // סופרים לחמישי: יעדי חמישי
 
 // ---------- 2. שמירה בטלפון (כל יום מתחיל נקי) ----------
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -28,7 +34,7 @@ function save(name, value) {
 const counts = load('counts'); // כמה נשאר מכל הכנה. { 'טונה': 1.5, ... }
 const checks = load('checks'); // אילו שורות סומנו בוי
 let notes = loadNotes();                                  // כל ההערות (notes.js)
-const dayNotes = () => noPrepTomorrow ? [] : notesForDate(notes, listDate); // ההערות של יום הרשימה
+const dayNotes = () => noCountToday ? [] : notesForDate(notes, listDate); // ההערות של יום הרשימה
 const fridayText = () => localStorage.getItem(`friday-${dateKey}`) || ''; // הטקסט החופשי לשישי
 
 // ---------- 3. עזרים קטנים ----------
@@ -60,8 +66,8 @@ function renderHeader() {
   const name = localStorage.getItem('name') || '';
   $('greeting').textContent = `${greetingWord()}${name ? ' ' + name : ''} ${greetingEmoji()}`;
   $('today-date').textContent = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }).format(now);
-  $('subline').textContent = noPrepTomorrow
-    ? `מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות`
+  $('subline').textContent = noCountToday
+    ? 'היום שבת, לא סופרים'
     : fridayTomorrow
       ? 'מחר שישי: כותבים מה להכין'
       : `סופרים לקראת יום ${DAY_NAMES[tomorrow]}`;
@@ -100,11 +106,11 @@ function renderCount() {
   const box = $('count-list');
   box.innerHTML = '';
 
-  if (noPrepTomorrow) {
+  if (noCountToday) {
     box.innerHTML = `
       <div class="card empty">
         ${doodle('vespa', 'empty-doodle')}
-        <p class="empty-title">מחר יום ${DAY_NAMES[tomorrow]}, אין הכנות</p>
+        <p class="empty-title">היום שבת, לא סופרים</p>
         <p class="empty-text">אין מה לספור היום. שבת שלום!</p>
       </div>`;
     $('to-list-btn').hidden = true;
@@ -230,12 +236,12 @@ let celebrated = false;
 
 function renderList() {
   const list = buildList();
-  $('list-title').textContent = `רשימה ליום ${DAY_NAMES[tomorrow]}`;
+  $('list-title').textContent = noCountToday ? 'שבת' : `רשימה ליום ${DAY_NAMES[tomorrow]}`;
   const box = $('prep-list');
   box.innerHTML = '';
-  if (noPrepTomorrow) {
+  if (noCountToday) {
     box.innerHTML = `<div class="card empty">${doodle('vespa', 'empty-doodle')}
-      <p class="empty-title">אין הכנות למחר</p><p class="empty-text">שבת שלום!</p></div>`;
+      <p class="empty-title">היום שבת, אין רשימה</p><p class="empty-text">שבת שלום! הרשימה לראשון נבנית ביום שישי.</p></div>`;
     $('share-btn').hidden = true;
     document.querySelector('.progress').hidden = true;
     return;
@@ -352,7 +358,7 @@ function toast(text, ms = 2800, action) {
 
 function celebrate() {
   const name = localStorage.getItem('name') || '';
-  toast(`כל הכבוד${name ? ' ' + name : ''}! הכול מוכן למחר 🎉`);
+  toast(`כל הכבוד${name ? ' ' + name : ''}! הכול מוכן ליום ${DAY_NAMES[tomorrow]} 🎉`);
   buzz([20, 60, 20]);
   if (reduceMotion()) return;
   const colors = ['#E5392B', '#F7C531', '#2F8F3A', '#4A8FE7', '#2E2A6E'];
@@ -485,13 +491,13 @@ $('share-btn').onclick = () => {
 // חוזרים לאפליקציה אחרי זמן: מעדכנים ברכה, ואם התחיל יום חדש, טוענים מחדש
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (dayKey(new Date()) !== dateKey) location.reload();
+  if (dayKey(new Date()) !== dayKey(realNow)) location.reload(); // התחיל יום אמיתי חדש
   else renderHeader();
 });
 
 // ---------- 13. הערות לכל יום ----------
-// מחר שבת? ההערה החדשה הולכת ליום ראשון (שישי משאירים הערה לראשון)
-const noteDate = noPrepTomorrow ? new Date(listDate.getFullYear(), listDate.getMonth(), listDate.getDate() + 1, 12) : listDate;
+// הערה חדשה הולכת ליום הרשימה (בשבת: ליום ראשון, כי listDate = מחר)
+const noteDate = listDate;
 const noteDayLabel = `ליום ${DAY_NAMES[noteDate.getDay()]}`;
 
 // פתקים צהובים בראש הרשימה
